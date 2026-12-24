@@ -1,0 +1,25 @@
+# Local Android tools, output and downloaded dependencies
+/build/
+/lib/
+*.apk
+*.aab
+*.jar
+*.idsig
+*.class
+*.log
+local.properties
+.gradle/
+.idea/
+.DS_Store
+
+# Signing material and developer configuration
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key
+*.pem
+*.pass
+.env
+.env.*
+keystore.properties

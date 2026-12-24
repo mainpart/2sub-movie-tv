@@ -1,0 +1,77 @@
+name: Android TV
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Test and build APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check Android SDK
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          echo "TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: ./check.sh
+
+      - name: Build and verify version
+        run: |
+          ./build.sh --unsigned
+          "$TOOLS/aapt2" dump badging build/unsigned.apk > build/manifest.txt
+          grep -q "^package: name='local.twosub.cinema' " build/manifest.txt
+          version=$(sed -n "s/^package: .*versionName='\\([^']*\\)'.*/\\1/p" build/manifest.txt)
+          [[ "$version" =~ ^[0-9]+([.][0-9]+){1,2}$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag must match Android versionName v$version"
+            exit 1
+          fi
+          echo "APK=2SUB-Cinema-$version.apk" >> "$GITHUB_ENV"
+
+      - name: Sign release and check update compatibility
+        if: github.ref_type == 'tag'
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/signing.XXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "${STORE:?Missing signing key}" | base64 --decode > "$key"
+          unset STORE
+          "$TOOLS/apksigner" sign --ks "$key" --ks-pass env:STORE_PASSWORD \
+            --v4-signing-enabled false --out "$APK" build/unsigned.apk
+          unset STORE_PASSWORD
+          "$TOOLS/apksigner" verify --print-certs "$APK" > build/verification.txt
+          grep -Fxq 'Signer #1 certificate SHA-256 digest: 898d3b6c8d9465f6e3b0a3d172bee380fbad2ca7e0d9ea55b299fb9e4cda850b' build/verification.txt
+          sha256sum "$APK" > "$APK.sha256"
+
+      - name: Publish APK and checksum
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" \
+            --verify-tag --title "2SUB Кино ${GITHUB_REF_NAME#v}" \
+            --notes "Android TV 8.0 и новее. Для обновления установите **$APK** поверх предыдущей версии. Файл **$APK.sha256** содержит контрольную сумму." \
+            --generate-notes
