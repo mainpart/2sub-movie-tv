@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="48" viewBox="0 0 210 48">
+  <title>Скачать APK</title>
+  <defs>
+    <linearGradient id="mint" x2="1" y2="1">
+      <stop stop-color="#83f7d1"/>
+      <stop offset="1" stop-color="#44dfc8"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="209" height="47" rx="13" fill="url(#mint)" stroke="#28bba5"/>
+  <path d="M40 14v13m-5-5 5 5 5-5m-14 6v3q0 2 2 2h14q2 0 2-2v-3"
+        fill="none" stroke="#081827" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="120" y="30" text-anchor="middle" fill="#081827" font-family="Arial, sans-serif" font-size="17" font-weight="bold">Скачать APK</text>
+</svg>
