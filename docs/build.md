@@ -1,6 +1,6 @@
 # Сборка и выпуск APK
 
-Для macOS или Linux нужны JDK 21, Android SDK Platform 35, Build Tools 35.0.0, Bash, curl, shasum, zip, unzip и OpenSSL. Укажите каталог SDK в `ANDROID_HOME`. При первом запуске скрипты получают JAR из Maven Central и сверяют SHA-256.
+Для macOS или Linux нужны JDK 21, Android SDK Platform 35, Build Tools 35.0.0, Bash, curl, shasum, zip, unzip и OpenSSL. Укажите каталог SDK в `ANDROID_HOME`, а путь к JDK 21 в `JAVA_HOME`. При первом запуске скрипты получают JAR из Maven Central и сверяют SHA-256.
 
 ```bash
 ./check.sh
@@ -14,6 +14,10 @@
 - `./check.sh` проверяет WebVTT, режимы субтитров, навигацию, фильтры и разбор карточек на тестовых данных.
 - `./check.sh --live` дополнительно обращается к публичному каталогу 2SUB. Результат зависит от доступности сайта и наличия тестовых фильмов.
 - `./build.sh --unsigned` создаёт `build/unsigned.apk` и проверяет точку входа Android TV и баннер приложения.
+
+## Воспроизводимая сборка
+
+Начиная с 1.3.1, GitHub Actions дважды собирает APK с разными правами на создаваемые файлы и сверяет SHA-256 перед подписанием. JDK 21 нужен для совпадения байт-кода. Сборка фиксирует порядок файлов, их права и время внутри ZIP. Параметр `--alignment-preserved true` сохраняет выравнивание после `zipalign`, чтобы F-Droid мог проверить подпись релиза на своей сборке.
 
 ## Релиз
 

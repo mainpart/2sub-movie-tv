@@ -5,6 +5,15 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --unsigned ) ]]; then
     echo "Usage: ./build.sh [--unsigned]" >&2
     exit 2
 fi
+# Keep javac output and the order of D8 inputs identical across build hosts.
+export LC_ALL=C TZ=UTC
+if [[ -n ${JAVA_HOME:-} ]]; then
+    export PATH="$JAVA_HOME/bin:$PATH"
+fi
+if [[ "$(javac -version)" != "javac 21."* ]]; then
+    echo "Select JDK 21 on PATH for a reproducible build." >&2
+    exit 1
+fi
 source ./dependencies.sh
 fetch qr.jar 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82 \
   "$maven/com/google/zxing/core/3.5.3/core-3.5.3.jar"
@@ -20,7 +29,14 @@ javac --release 8 -encoding UTF-8 -cp "$jar:$deps/jsoup.jar:$deps/qr.jar" -d "$w
 mkdir -p "$work/META-INF"
 unzip -p "$deps/jsoup.jar" META-INF/LICENSE > "$work/META-INF/jsoup-LICENSE"
 cp licenses/ZXing.txt "$work/META-INF/zxing-LICENSE"
-(cd "$work" && zip -q app.apk classes.dex META-INF/jsoup-LICENSE META-INF/zxing-LICENSE)
+(
+    cd "$work"
+    set -- classes.dex META-INF/jsoup-LICENSE META-INF/zxing-LICENSE
+    # ZIP records modes and timestamps. -X also drops host-specific UID/GID fields.
+    chmod 644 "$@"
+    touch -t 198001010000 "$@"
+    zip -qX app.apk "$@"
+)
 "$tools/zipalign" 4 "$work/app.apk" "$work/aligned.apk"
 "$tools/aapt2" dump badging "$work/aligned.apk" > "$work/manifest.txt"
 grep -q "^leanback-launchable-activity: name='local.twosub.cinema.MainActivity'" "$work/manifest.txt"
@@ -41,6 +57,6 @@ if [[ ! -e "$key" && ! -e "$pass" ]]; then
      keytool -genkeypair -keystore "$key" -storepass:file "$pass" -storetype PKCS12 \
        -alias twosub -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Android development")
 fi
-"$tools/apksigner" sign --ks "$key" --ks-pass "file:$pass" --v4-signing-enabled false --out "$work/2SUB-Cinema.apk" "$work/aligned.apk"
+"$tools/apksigner" sign --ks "$key" --ks-pass "file:$pass" --alignment-preserved true --v4-signing-enabled false --out "$work/2SUB-Cinema.apk" "$work/aligned.apk"
 "$tools/apksigner" verify "$work/2SUB-Cinema.apk"
 mv "$work/2SUB-Cinema.apk" 2SUB-Cinema.apk

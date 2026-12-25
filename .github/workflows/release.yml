@@ -38,6 +38,9 @@ jobs:
       - name: Build and verify version
         run: |
           ./build.sh --unsigned
+          sha256sum build/unsigned.apk | tee build/unsigned.sha256
+          (umask 077 && ./build.sh --unsigned)
+          sha256sum -c build/unsigned.sha256
           "$TOOLS/aapt2" dump badging build/unsigned.apk > build/manifest.txt
           grep -q "^package: name='local.twosub.cinema' " build/manifest.txt
           version=$(sed -n "s/^package: .*versionName='\\([^']*\\)'.*/\\1/p" build/manifest.txt)
@@ -60,7 +63,7 @@ jobs:
           printf '%s' "${STORE:?Missing signing key}" | base64 --decode > "$key"
           unset STORE
           "$TOOLS/apksigner" sign --ks "$key" --ks-pass env:STORE_PASSWORD \
-            --v4-signing-enabled false --out "$APK" build/unsigned.apk
+            --alignment-preserved true --v4-signing-enabled false --out "$APK" build/unsigned.apk
           unset STORE_PASSWORD
           "$TOOLS/apksigner" verify --print-certs "$APK" > build/verification.txt
           grep -Fxq 'Signer #1 certificate SHA-256 digest: 898d3b6c8d9465f6e3b0a3d172bee380fbad2ca7e0d9ea55b299fb9e4cda850b' build/verification.txt
