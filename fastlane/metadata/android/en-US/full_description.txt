@@ -1,0 +1,5 @@
+An unofficial Android TV client for 2sub.movie with a Russian interface and remote control navigation.
+
+Filter films by genre, language level and accent. Watch with one or two subtitle tracks. Pause to see both languages or select a line in the transcript to replay it.
+
+The app requires a connection to 2sub.movie. Video access depends on your subscription to the service. To sign in, scan the QR code with your phone or enter the code shown on the TV on the service website.
